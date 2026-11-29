@@ -22,6 +22,7 @@ public final class ContractTests {
         require(PolicyGate.decide(PolicyGate.Operation.PUBLIC_GITHUB_READ,true).allowed, "public probe");
         require(PolicyGate.decide(PolicyGate.Operation.DRIVE_TREE_PICKER,true).allowed, "picker only");
         require(PolicyGate.decide(PolicyGate.Operation.CLIPBOARD_RECEIPT,true).allowed, "sanitized clipboard");
+        require(PolicyGate.decide(PolicyGate.Operation.RECEIPT_PREFLIGHT,true).allowed, "offline receipt structural check");
         require(!PolicyGate.decide(PolicyGate.Operation.PRIVATE_GITHUB_READ,true).allowed, "no private github");
         require(!PolicyGate.decide(PolicyGate.Operation.DRIVE_CONTENT_READ,true).allowed, "no drive data");
 
@@ -58,6 +59,10 @@ public final class ContractTests {
         try { new EventJournal(dir); }
         catch (IOException expected) { detected = true; }
         require(detected, "tampered journal detected");
+        boolean liveDetected = false;
+        try { reloaded.append("SYNTHETIC_TEST", "ALLOW_OFFLINE_FIXTURE"); }
+        catch (IOException expected) { liveDetected = true; }
+        require(liveDetected, "in-process tampering must block further append");
         System.out.println("PASS_SCOPED_PURE_JAVA checks="+checks+" no_android_sdk no_network no_private_data");
     }
 }

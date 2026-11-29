@@ -2,7 +2,7 @@
     <!-- Public allowlisted GitHub GET only; no background polling. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
-        android:label="RAFAELIA FFT · Sandbox S0.1" android:supportsRtl="true">
+        android:label="RAFAELIA FFT · Sandbox S0.2" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">

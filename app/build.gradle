@@ -7,11 +7,11 @@ android {
         applicationId 'org.rafaelia.rafffft'
         minSdk 29
         targetSdk 35
-        versionCode 2
-        versionName '0.1.1-s01-diagnostic'
+        versionCode 3
+        versionName '0.2.0-s02-diagnostic'
     }
     buildTypes {
-        debug { minifyEnabled false; shrinkResources false }
+        debug { applicationIdSuffix '.s02'; minifyEnabled false; shrinkResources false }
         release { minifyEnabled false; shrinkResources false }
     }
 }

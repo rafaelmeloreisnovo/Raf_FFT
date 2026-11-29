@@ -52,5 +52,5 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             apk.sha256
-          retention-days: 3
+          retention-days: 7
           if-no-files-found: error

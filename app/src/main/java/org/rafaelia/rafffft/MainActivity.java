@@ -25,13 +25,14 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static final int PICK_TREE = 410;
     private static final String PUBLIC_URL =
-        "https://api.github.com/repos/rafaelmeloreisnovo/Raf_FFT/contents/README.md";
+        "https://api.github.com/repos/rafaelmeloreisnovo/Raf_FFT/contents/README.md?ref=d4141408aa53c3cbffde80459715e641ee1d19c4";
     private EventJournal journal;
     private boolean auditReady;
     private TextView status;
     private TextView audit;
     private boolean busy;
     private EditText envelopeInput;
+    private EditText receiptInput;
 
     private TextView text(LinearLayout parent, String s, int size, int color) {
         TextView t = new TextView(this);
@@ -87,7 +88,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        text(root,"RAFAELIA Ω · Raf_FFT / S0.1",20,Color.WHITE);
+        text(root,"RAFAELIA Ω · Raf_FFT / S0.2",20,Color.WHITE);
         text(root,"BANCADA PÚBLICA · SEM DADOS PRIVADOS · redimensionável para tela dividida",
             12,Color.rgb(140,220,205));
         status = text(root,"Inicializando auditoria local…",14,Color.WHITE);
@@ -121,19 +122,29 @@ public final class MainActivity extends Activity {
             + "\"source_ref\":\"synthetic:fft8-q16\",\"claim_allowed\":false}");
         root.addView(envelopeInput,new LinearLayout.LayoutParams(-1,-2));
         action(root,"0 · Validar pedido (SEM executar)",this::validateDraft);
+        text(root,"RECIBO S0 · colar para verificar somente a estrutura, sem importação",
+            12,Color.rgb(140,220,205));
+        receiptInput=new EditText(this);
+        receiptInput.setHint("RAFAELIA_RAF_FFT_S0 ... (sem senhas ou conteúdo pessoal)");
+        receiptInput.setTextColor(Color.WHITE);
+        receiptInput.setHintTextColor(Color.LTGRAY);
+        receiptInput.setTextSize(12);
+        receiptInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        receiptInput.setMinLines(2); receiptInput.setMaxLines(6);
+        receiptInput.setContentDescription("Recibo de metadados S0 para verificação local sem armazenamento");
+        root.addView(receiptInput,new LinearLayout.LayoutParams(-1,-2));
+        action(root,"0b · Validar recibo S0 (sem importar)",this::inspectPastedReceipt);
         text(root,"Pedidos vindos do GPT são texto não confiável. Somente o toque no botão"
             +" valida a forma; execução exige OUTRO toque e seu próprio gate.",11,Color.LTGRAY);
 
-        action(root,"1 · Teste sintético offline", () -> {
+        action(root,"1 · Autoteste FFT Q16 · 4 padrões offline", () -> {
             if (!authorize(PolicyGate.Operation.SYNTHETIC_TEST)) return;
-            int[] real = {65536,0,0,0,0,0,0,0};
-            int[] imaginary = new int[8];
-            FftQ16.forward8(real, imaginary);
-            boolean pass = true;
-            for (int i=0; i<8; i++) if (real[i]!=65536 || imaginary[i]!=0) pass=false;
+            boolean pass=FftSelfCheck.runAll();
             if (record("SYNTHETIC_RESULT",pass?"PASS_SCOPED":"FAIL_SCOPED"))
-                status.setText("FFT radix-2 Q16 N=8 · impulso → 8 bins=1 · "
-                    +(pass?"PASS_SCOPED":"FAIL_SCOPED")+" · sem corpus ou rede");
+                status.setText("FFT Q16 N=8 · "+FftSelfCheck.PATTERNS
+                    +" padrões sintéticos · "+(pass?"PASS_SCOPED":"FAIL_SCOPED")
+                    +" · nenhuma medição física ou acesso privado");
         });
         action(root,"2 · GitHub público: README do Raf_FFT", this::readPublicGithub);
         action(root,"3 · Escolher pasta Drive (somente seletor)", this::chooseDriveTree);
@@ -174,6 +185,28 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Structural comparison only: never upload, import, or persist pasted receipt text. */
+    private void inspectPastedReceipt() {
+        if (!auditReady) { status.setText("DENY_AUDIT_UNAVAILABLE"); return; }
+        if (!PolicyGate.decide(PolicyGate.Operation.RECEIPT_PREFLIGHT,true).allowed) {
+            record("RECEIPT_CHECK","DENY_POLICY_GATE"); return;
+        }
+        try {
+            journal.verifyCurrent();
+            long before=journal.sequence();
+            ReceiptAuditS0.Result r=ReceiptAuditS0.inspect(
+                receiptInput.getText().toString(), before, journal.lastHash());
+            if (record("RECEIPT_CHECK",r.eventCode)) {
+                status.setText(r.state+" · sequência declarada="+r.observedSequence
+                    +" · comparação anterior ao evento "+journal.sequence()
+                    +" · NÃO comprova origem, assinatura ou histórico externo");
+            }
+        } catch (java.io.IOException ex) {
+            auditReady=false;
+            status.setText("DENY_JOURNAL_INTEGRITY_FAILURE · suspender novas operações");
+        }
+    }
+
     private void readPublicGithub() {
         if (busy) { record("PUBLIC_GITHUB_READ","DENY_DUPLICATE_IN_FLIGHT"); return; }
         if (!authorize(PolicyGate.Operation.PUBLIC_GITHUB_READ)) return;
@@ -187,7 +220,8 @@ public final class MainActivity extends Activity {
                 URL url = new URL(PUBLIC_URL);
                 if (!"https".equals(url.getProtocol())
                     || !"api.github.com".equals(url.getHost())
-                    || !"/repos/rafaelmeloreisnovo/Raf_FFT/contents/README.md".equals(url.getPath()))
+                    || !"/repos/rafaelmeloreisnovo/Raf_FFT/contents/README.md".equals(url.getPath())
+                    || !"ref=d4141408aa53c3cbffde80459715e641ee1d19c4".equals(url.getQuery()))
                     throw new SecurityException("HOST_SCOPE");
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setInstanceFollowRedirects(false);
@@ -208,7 +242,7 @@ public final class MainActivity extends Activity {
                     String sha = json.optString("sha", "");
                     if (!"README.md".equals(json.optString("path"))
                         || !"file".equals(json.optString("type"))
-                        || !sha.matches("[0-9a-f]{40}")) throw new SecurityException("RESPONSE_SCOPE");
+                        || !"7d125fa29cf565efa2f2c36545a88b41f237ef9e".equals(sha)) throw new SecurityException("RESPONSE_SCOPE");
                     outcome = "PASS_SCOPED";
                     display = "GitHub público OK · README.md · Git blob SHA="+sha.substring(0,12)
                         +"… · bytes declarados="+json.optInt("size",-1);

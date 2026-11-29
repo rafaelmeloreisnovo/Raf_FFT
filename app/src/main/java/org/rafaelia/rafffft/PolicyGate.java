@@ -4,7 +4,7 @@ package org.rafaelia.rafffft;
 public final class PolicyGate {
     public enum Operation {
         SYNTHETIC_TEST, PUBLIC_GITHUB_READ, DRIVE_TREE_PICKER,
-        PRIVATE_GITHUB_READ, DRIVE_CONTENT_READ, CLIPBOARD_RECEIPT
+        PRIVATE_GITHUB_READ, DRIVE_CONTENT_READ, CLIPBOARD_RECEIPT, RECEIPT_PREFLIGHT
     }
 
     public static final class Decision {
@@ -30,6 +30,8 @@ public final class PolicyGate {
                 return new Decision(true, "ALLOW_SAF_PICKER_ONLY");
             case CLIPBOARD_RECEIPT:
                 return new Decision(true, "ALLOW_SANITIZED_RECEIPT");
+            case RECEIPT_PREFLIGHT:
+                return new Decision(true, "ALLOW_OFFLINE_RECEIPT_SHAPE");
             case PRIVATE_GITHUB_READ:
                 return new Decision(false, "DENY_PRIVATE_AUTH_NOT_VERIFIED");
             case DRIVE_CONTENT_READ:
