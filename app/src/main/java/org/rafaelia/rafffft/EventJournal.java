@@ -83,9 +83,29 @@ public final class EventJournal {
         }
     }
 
+    /**
+     * Re-read the entire on-device log and compare it with the in-memory snapshot.
+     * Not a MAC, trusted timestamp, remote attestation, or forensic deletion control.
+     */
+    public synchronized void verifyCurrent() throws IOException {
+        long before=sequence;
+        String tip=lastHash;
+        sequence=0; lastHash=GENESIS;
+        try { verify(); }
+        catch (IOException failure) {
+            sequence=before; lastHash=tip;
+            throw failure;
+        }
+        if (sequence!=before || !lastHash.equals(tip)) {
+            sequence=before; lastHash=tip;
+            throw new IOException("JOURNAL_LIVE_MISMATCH");
+        }
+    }
+
     /** Refuse all new operations if the durable log cannot be appended. */
     public synchronized String append(String event, String decision) throws IOException {
         checkToken(event); checkToken(decision);
+        verifyCurrent(); // fail closed on live log tampering, including truncation
         if (file.length() >= MAX_BYTES) throw new IOException("JOURNAL_SIZE_LIMIT");
         String body = (sequence+1)+"|"+System.currentTimeMillis()+"|"+event+"|"+decision+"|"+lastHash;
         String h = sha256(body);

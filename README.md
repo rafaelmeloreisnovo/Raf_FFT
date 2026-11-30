@@ -1,6 +1,6 @@
 # Raf_FFT
 
-## RAFAELIA Ω — Sandbox S0 (candidate Git patch, no remote changes)
+## RAFAELIA Ω — Sandbox S0.2 (public metadata + synthetic only)
 
 Minimal Android 10+ split-screen diagnostic surface (Java + Android platform only):
 
@@ -26,3 +26,18 @@ Tests: `./scripts/test-local.sh`. Android APK build (only when configured and au
 - A separate tap and `PolicyGate` are mandatory for each permitted synthetic/public action.
 - See `docs/CAPABILITY_HANDOFF_S0_1.md` and `docs/CAPABILITY_REQUEST_EXAMPLE.json`.
 - Optional Actions workflow is **source only / NOT_RUN** until a deliberately reviewed PR is opened.
+
+
+### S0.2 — local receipt corroboration and bounded synthetic suite
+
+- Four deterministic FFT Q16 N=8 patterns: impulse, DC, alternating signal, zero. No real sensor/audio data.
+- User may paste an S0 receipt; the app checks 7 exact fields offline, rejecting extras and permission widening.
+- A receipt from another installation is always **STRUCTURE_VALID_EXTERNAL_UNVERIFIED**, even if its syntax is valid.
+- A matching local sequence+chain SHA only means a **scoped snapshot comparison**, not signed provenance.
+- EventJournal rescans its file before every append, stopping on in-process tampering as well as restart tampering.
+- A fixed immutable commit+blob SHA constrains the one public GitHub metadata GET.
+- Debug applicationIdSuffix '.s02' permits side-by-side installation without overwriting the previous app/journal.
+- Do not paste credentials, account names, Drive links, or private material. The pasted receipt is never persisted.
+- Current CI/build/device outcomes must be checked per exact commit; do not infer PASS from this README.
+
+See [docs/RECEIPT_AUDIT_S02.md](docs/RECEIPT_AUDIT_S02.md).
